@@ -1,0 +1,58 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","fontSize":"15px","primaryColor":"#dbe8f5","primaryBorderColor":"#12355b","primaryTextColor":"#102a43","lineColor":"#5b6770","sectionBkgColor":"#eef3f8","altSectionBkgColor":"#ffffff","gridColor":"#c5ced6","taskBkgColor":"#6fa3d6","taskBorderColor":"#12355b","taskTextColor":"#102a43","taskTextOutsideColor":"#102a43","critBkgColor":"#e07a7a","critBorderColor":"#b3261e"},"gantt":{"useWidth":2300,"barHeight":30,"barGap":8,"topPadding":70,"leftPadding":210,"rightPadding":40,"fontSize":15,"sectionFontSize":17,"numberSectionStyles":4}}}%%
+gantt
+  title NashFleet 9-day delivery plan: 8 people, 62.5 of 72 person-days
+  dateFormat YYYY-MM-DD
+  axisFormat Day %-d
+  tickInterval 1day
+  todayMarker off
+
+  section Business Analyst
+  Slice, stories, role matrix, demo scripts :ba1, 2001-01-01, 3d
+  Client validation, mid-point review :ba2, 2001-01-04, 2d
+  UAT script, prepare and run UAT :ba3, 2001-01-06, 3d
+  Rehearsals :ba4, 2001-01-09, 1d
+
+  section Tech Lead
+  ADRs, API contract, auth review :tl1, 2001-01-01, 2d
+  Review RBAC, agent, tools, AI :tl2, 2001-01-03, 4d
+  Security review, go / no-go :tl3, 2001-01-07, 3d
+
+  section Frontend
+  Shell, MSAL login, role nav :fe1, 2001-01-01, 2d
+  Cluster screens, dashboard :fe2, 2001-01-03, 2d
+  Argo CD, Kargo, Azure screens :fe3, 2001-01-05, 2d
+  AI chat UI, evidence, fixes :fe4, 2001-01-07, 3d
+
+  section Backend 2 Platform
+  Schema, token check, RBAC :b21, 2001-01-01, 2d
+  Audit, inventory, Resource Graph :b22, 2001-01-03, 2d
+  Resource Health, aggregation :b23, 2001-01-05, 2d
+  Fixes, rehearsal :b24, 2001-01-07, 3d
+
+  section Backend 3 Integrations
+  K8s agent, registration, Dev + QA :b31, 2001-01-01, 3d
+  Argo CD and Kargo connectors :b32, 2001-01-04, 2d
+  Azure metrics, Activity Log :b33, 2001-01-06, 2d
+  Fixes, rehearsal :b34, 2001-01-08, 2d
+
+  section Backend 4 AI
+  Gateway, tools, redaction, audit :b41, 2001-01-01, 3d
+  Use cases 1, 2, 3 :b42, 2001-01-04, 3d
+  Guardrails, injection fixes :b43, 2001-01-07, 3d
+
+  section DevOps
+  Entra apps, identity, Terraform :do1, 2001-01-01, 2d
+  Agent Helm, Argo / Kargo, scans :do2, 2001-01-03, 2d
+  Seed faults, demo env :do3, 2001-01-05, 2d
+  Release candidate, freeze :do4, 2001-01-07, 3d
+
+  section QA
+  Strategy, auth and RBAC tests :qa1, 2001-01-01, 3d
+  API, K8s and Azure tests :qa2, 2001-01-04, 3d
+  AI and injection tests :qa3, 2001-01-07, 1d
+  Regression, E2E, evidence :qa4, 2001-01-08, 2d
+
+  section Milestones
+  Day 5 mid-point review :milestone, crit, m1, 2001-01-05, 0d
+  Day 7 feature freeze :milestone, crit, m2, 2001-01-07, 0d
+  Day 9 client demo :milestone, crit, m3, 2001-01-09, 0d

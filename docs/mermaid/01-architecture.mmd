@@ -1,0 +1,50 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","fontSize":"18px","primaryColor":"#dbe8f5","primaryBorderColor":"#12355b","primaryTextColor":"#102a43","lineColor":"#5b6770","clusterBkg":"#f6f9fc","clusterBorder":"#9fb3c8"},"flowchart":{"curve":"basis","nodeSpacing":40,"rankSpacing":80,"htmlLabels":true,"wrappingWidth":320}}}%%
+flowchart LR
+  users["<b>Users</b><br/>Platform Admin<br/>DevOps Engineer<br/>Developer (read)<br/>Auditor"]:::user
+  entra{{"<b>Microsoft Entra ID</b><br/>OIDC, auth code + PKCE<br/>app roles, groups, tokens"}}:::entra
+
+  subgraph cp["NashFleet control plane (AKS, Azure)"]
+    ui["<b>React + TypeScript</b><br/>MSAL.js, role-based UI"]
+    api["<b>FastAPI backend</b><br/>token validation, RBAC, audit"]:::core
+    work["<b>Integration workers</b><br/>Azure, Argo CD, Kargo, agent intake"]
+    ai["<b>AI orchestrator</b><br/>read-only tools, redaction, guardrails"]:::ai
+    llm["<b>LLM gateway</b><br/>token cap, model switch"]:::ai
+    pg[("<b>PostgreSQL</b><br/>inventory, audit, AI history")]:::data
+    kv["<b>Azure Key Vault</b><br/>secrets, Workload Identity"]:::data
+  end
+
+  subgraph az["Customer Azure subscription (read-only)"]
+    arm["<b>Azure management APIs</b><br/>ARM, Resource Graph, Resource Health,<br/>Monitor metrics, Activity Log"]
+    aksdev["<b>AKS Dev</b><br/>+ NashFleet agent"]
+    aksqa["<b>AKS QA</b><br/>+ NashFleet agent"]
+  end
+
+  subgraph ext["Integrated tools and services"]
+    argo["<b>Argo CD</b><br/>REST API, read-only token"]:::tool
+    kargo["<b>Kargo</b><br/>CRDs, read-only"]:::tool
+    aoai["<b>Azure OpenAI</b><br/>paid, swappable"]:::ai
+    later["<b>Deferred</b><br/>Prometheus, Grafana,<br/>Log Analytics, OpenTelemetry"]:::deferred
+  end
+
+  users -- "HTTPS" --> ui
+  entra -. "sign-in, tokens" .- ui
+  ui --> api
+  api --> work
+  api --> pg
+  api --> ai
+  ai --> llm
+  llm -- "model calls" --> aoai
+  work --> kv
+  work -- "read-only" --> arm
+  aksdev -- "agent push (outbound TLS)" --> work
+  aksqa -- "agent push (outbound TLS)" --> work
+  work -- "read-only API" --> argo
+  work -- "read-only" --> kargo
+
+  classDef user fill:#dbe8f5,stroke:#12355b,stroke-width:2px
+  classDef core fill:#cfe0f3,stroke:#12355b,stroke-width:2px
+  classDef ai fill:#d9f0e3,stroke:#1b7f8c,stroke-width:2px
+  classDef data fill:#e8e2f5,stroke:#5b3fa0
+  classDef tool fill:#fff3d6,stroke:#c77d0a
+  classDef entra fill:#fde9c9,stroke:#c77d0a,stroke-width:2px
+  classDef deferred fill:#eceff2,stroke:#8a949d,stroke-dasharray:6 4,color:#555

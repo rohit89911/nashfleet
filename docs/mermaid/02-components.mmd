@@ -1,0 +1,45 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","fontSize":"18px","primaryColor":"#dbe8f5","primaryBorderColor":"#12355b","primaryTextColor":"#102a43","lineColor":"#5b6770","clusterBkg":"#f6f9fc","clusterBorder":"#9fb3c8"},"flowchart":{"curve":"basis","nodeSpacing":35,"rankSpacing":90,"htmlLabels":true,"wrappingWidth":300}}}%%
+flowchart LR
+  subgraph web["1 Web tier"]
+    spa["<b>React SPA</b><br/>MSAL.js (PKCE)<br/>role-based navigation"]
+    ing["<b>Ingress / API gateway</b><br/>TLS 1.2+, CORS allow-list,<br/>rate limiting"]
+    fast["<b>FastAPI services</b><br/>auth, inventory, azure,<br/>gitops, ai, audit"]:::core
+    intake["<b>Agent intake endpoint</b><br/>per-cluster token, size limits"]
+  end
+
+  subgraph integ["2 Integration and processing tier"]
+    azint["<b>Azure integration</b><br/>Resource Graph, Health,<br/>Monitor, Activity Log"]
+    gitops["<b>GitOps connectors</b><br/>Argo CD API, Kargo CRDs"]
+    k8s["<b>Kubernetes agent receiver</b><br/>inventory model"]
+    sched["<b>Scheduler / jobs</b><br/>inventory 15 min, metrics 5 min"]
+    agg["<b>Aggregation API</b><br/>dashboard tiles"]
+  end
+
+  subgraph data["3 Data, AI and security tier"]
+    pg[("<b>PostgreSQL</b><br/>tenant_id on every table,<br/>append-only audit")]:::data
+    orch["<b>AI orchestrator</b><br/>use cases 1-3, tools,<br/>evidence store"]:::ai
+    guard["<b>Guardrails</b><br/>redaction, evidence rule,<br/>confidence labels"]:::ai
+    gw["<b>LLM gateway</b><br/>Azure OpenAI, token cap,<br/>model switch"]:::ai
+    kv["<b>Key Vault + Workload Identity</b><br/>managed identity"]:::sec
+  end
+
+  spa --> ing --> fast
+  ing --> intake
+  fast --> azint
+  fast --> gitops
+  fast --> sched
+  fast --> agg
+  intake --> k8s
+  azint --> pg
+  gitops --> pg
+  k8s --> pg
+  agg --> pg
+  fast --> orch
+  pg <--> orch
+  orch --> guard --> gw
+  kv -. "secrets" .-> gw
+
+  classDef core fill:#cfe0f3,stroke:#12355b,stroke-width:2px
+  classDef ai fill:#d9f0e3,stroke:#1b7f8c,stroke-width:2px
+  classDef data fill:#e8e2f5,stroke:#5b3fa0
+  classDef sec fill:#fde9c9,stroke:#c77d0a

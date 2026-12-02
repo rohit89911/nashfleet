@@ -1,0 +1,27 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","fontSize":"16px","primaryColor":"#dbe8f5","primaryBorderColor":"#12355b","primaryTextColor":"#102a43","lineColor":"#5b6770","actorBkg":"#dbe8f5","actorBorder":"#12355b","noteBkgColor":"#d9f0e3","noteBorderColor":"#1b7f8c","signalColor":"#12355b"},"sequence":{"mirrorActors":false,"messageMargin":38,"boxMargin":10,"actorMargin":70}}}%%
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant B as Browser (React SPA)
+  participant E as Microsoft Entra ID
+  participant A as NashFleet API (FastAPI)
+  participant D as PostgreSQL
+
+  U->>B: Open NashFleet
+  B->>E: Redirect to sign in (auth code + PKCE)
+  E-->>B: ID token + access token (roles claim)
+  B->>A: API call, Authorization: Bearer token
+  A->>E: Fetch tenant signing keys (JWKS, cached)
+  E-->>A: Public keys
+  Note over A: Validate signature, issuer, audience,<br/>tenant (tid) and expiry
+  Note over A: Map app roles to permissions<br/>(Platform Admin, DevOps, Developer, Auditor)
+  alt valid token and permission granted
+    A->>D: Write audit row (actor, role, action, ok)
+    A-->>B: 200 response
+  else invalid or expired token
+    A-->>B: 401 (no user identity to audit)
+  else no role or missing permission
+    A->>D: Write audit row (actor, action, denied)
+    A-->>B: 403
+  end
+  Note over B,A: No client secret in the browser.<br/>Dev tokens exist only when NF_AUTH_MODE=dev,<br/>and the API refuses to start with it in production.

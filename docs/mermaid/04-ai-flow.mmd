@@ -1,0 +1,31 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","fontSize":"18px","primaryColor":"#dbe8f5","primaryBorderColor":"#12355b","primaryTextColor":"#102a43","lineColor":"#5b6770","clusterBkg":"#fff8ec","clusterBorder":"#c77d0a"},"flowchart":{"curve":"basis","nodeSpacing":40,"rankSpacing":50,"htmlLabels":true,"wrappingWidth":210}}}%%
+flowchart LR
+  q["<b>1 Question</b><br/>user with<br/>ai:use permission"]
+  route["<b>2 Orchestrator</b><br/>route to use<br/>case 1, 2 or 3"]:::ai
+  tools["<b>3 Read-only tools</b><br/>K8s, Azure, Argo CD,<br/>scoped to the tenant"]
+  ev[("<b>4 Evidence store</b><br/>E1, E2, ...<br/>redacted before storing")]:::data
+  llm{"<b>5 Analysis</b><br/>LLM with<br/>tool calling"}:::ai
+  rules["<b>5b Rules engine</b><br/>fallback,<br/>no LLM needed"]:::ai
+  guard["<b>6 Guardrails</b><br/>drop confirmed or likely<br/>findings without evidence,<br/>normalise labels"]:::guard
+  ans["<b>7 Answer</b><br/>confirmed / likely / hypothesis<br/>suggested commands<br/>(not executed)"]
+  aud[("<b>8 Audit</b><br/>question, tools,<br/>mode, answer")]:::data
+
+  q --> route --> tools --> ev --> llm
+  llm -- "model unavailable<br/>or token cap" --> rules
+  llm --> guard
+  rules --> guard
+  guard --> ans --> aud
+
+  subgraph safe["Safety rules enforced in code"]
+    direction LR
+    s1["Nothing is executed"]
+    s2["Secrets and e-mails redacted<br/>before any model call"]
+    s3["Tool output is data,<br/>not instructions"]
+    s4["Tenant and permissions come<br/>from the validated token"]
+    s1 ~~~ s2 ~~~ s3 ~~~ s4
+  end
+  aud ~~~ s4
+
+  classDef ai fill:#d9f0e3,stroke:#1b7f8c,stroke-width:2px
+  classDef data fill:#e8e2f5,stroke:#5b3fa0
+  classDef guard fill:#f9dcda,stroke:#b3261e,stroke-width:2px

@@ -1,0 +1,62 @@
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","fontSize":"15px","primaryColor":"#dbe8f5","primaryBorderColor":"#12355b","primaryTextColor":"#102a43","lineColor":"#5b6770","sectionBkgColor":"#eef3f8","altSectionBkgColor":"#ffffff","gridColor":"#c5ced6","taskBkgColor":"#6fa3d6","taskBorderColor":"#12355b","taskTextColor":"#102a43","taskTextOutsideColor":"#102a43","critBkgColor":"#e07a7a","critBorderColor":"#b3261e"},"gantt":{"useWidth":2300,"barHeight":30,"barGap":8,"topPadding":70,"leftPadding":210,"rightPadding":40,"fontSize":15,"sectionFontSize":17,"numberSectionStyles":4}}}%%
+gantt
+  title NashFleet 7-day delivery plan: 8 people, 48 of 56 person-days (the Day 8 line marks the end of day 7)
+  dateFormat YYYY-MM-DD
+  axisFormat Day %-d
+  tickInterval 1day
+  todayMarker off
+
+  section Business Analyst
+  Slice, stories, role matrix, demo scripts :ba1, 2001-01-01, 2d
+  Role and AI acceptance :ba2, 2001-01-03, 1d
+  UAT script :ba3, 2001-01-04, 2d
+  UAT with stakeholders :ba4, 2001-01-06, 1d
+  Rehearsals, handover :ba5, 2001-01-07, 1d
+
+  section Tech Lead
+  ADRs, API contract, cut order :tl1, 2001-01-01, 2d
+  Reviews of auth, agent, Terraform, guardrails :tl2, 2001-01-02, 2d
+  AI output and security review :tl3, 2001-01-04, 2d
+  Final review :tl4, 2001-01-06, 1d
+  Go / no-go :tl5, 2001-01-07, 1d
+
+  section Frontend
+  Shell, MSAL login, role menu :fe1, 2001-01-01, 2d
+  Cluster screens, dashboard, GitOps :fe2, 2001-01-03, 2d
+  Azure screens, AI chat panel :fe3, 2001-01-04, 2d
+  Fixes and polish :fe4, 2001-01-06, 2d
+
+  section Backend 2 Platform
+  Skeleton, schema, token check, RBAC :b21, 2001-01-01, 3d
+  Audit, Resource Graph, Resource Health :b22, 2001-01-03, 3d
+  Aggregation API :b23, 2001-01-05, 1d
+  Fixes :b24, 2001-01-06, 2d
+
+  section Backend 3 Integrations
+  K8s agent, registration, inventory :b31, 2001-01-01, 3d
+  Azure metrics, Argo CD connector :b32, 2001-01-03, 3d
+  Fixes :b33, 2001-01-06, 2d
+
+  section Backend 4 AI
+  Gateway, tools, redaction, audit :b41, 2001-01-01, 3d
+  Use case 1, ask endpoint :b42, 2001-01-04, 1d
+  Use case 2 :b43, 2001-01-03, 3d
+  Guardrail and injection fixes :b44, 2001-01-06, 1d
+
+  section DevOps
+  Repo, Entra apps, Helm chart :do1, 2001-01-01, 2d
+  Agent deploy, Azure OpenAI, Terraform :do2, 2001-01-03, 2d
+  Pipeline, Argo account, budgets :do3, 2001-01-04, 2d
+  Release candidate, freeze, backup :do4, 2001-01-06, 2d
+
+  section QA
+  Strategy and auth / RBAC tests :qa1, 2001-01-01, 4d
+  Fault injection, redaction, Azure checks :qa2, 2001-01-03, 3d
+  AI evaluation :qa3, 2001-01-05, 2d
+  Regression, evidence :qa4, 2001-01-06, 1d
+  Rehearsals :qa5, 2001-01-07, 1d
+
+  section Milestones
+  Day 3 mid-point review :milestone, crit, m1, 2001-01-03, 0d
+  Day 5 feature freeze :milestone, crit, m2, 2001-01-05, 0d
+  Day 7 client demo :milestone, crit, m3, 2001-01-07, 0d

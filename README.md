@@ -7,7 +7,7 @@ NashFleet gives operations teams one place to see Kubernetes clusters, Argo CD a
 | | |
 |---|---|
 | **Status** | Planning and architecture complete, awaiting approval. This repository holds the plan, architecture and diagrams. **Application code is not committed yet.** |
-| **Pilot** | 9 working days, 8 people, 62.5 of 72 person-days planned |
+| **Pilot** | 7 working days, 8 people, 48 of 56 person-days planned |
 | **Azure cost** | About USD 292 (reuse existing) to USD 1,011 (dedicated) for the pilot month. Japan East list prices, USD. |
 | **Docs** | [Diagrams](docs/DIAGRAMS.md) - [Azure DevOps board plan](docs/AZURE-DEVOPS-BOARD.md) - [Work item import (CSV)](docs/azure-devops/work-items.csv) |
 
@@ -28,18 +28,133 @@ NashFleet gives operations teams one place to see Kubernetes clusters, Argo CD a
 - Automatic remediation. The AI suggests; people decide and act elsewhere.
 - Multi-cloud, multi-tenant onboarding, high availability, compliance certification.
 
-## 2. Scope of the 9 days
+## 2. Scope of the 7 days
 
 | In scope | Deferred (shown as roadmap, never as working) |
 |---|---|
 | Entra ID sign-in, token validation, **4 enforced roles**, audit log | The other 4 roles, full row-level tenant isolation |
 | Kubernetes inventory for **Dev and QA** through an outbound-only agent | EKS, GKE, on-premises clusters |
-| Azure monitoring for **AKS, Virtual Machines, Storage accounts, PostgreSQL** plus the Activity Log | The other 12 Azure resource types, cost and budget views |
-| **Argo CD and Kargo read-only** views | Kargo promotion with approvals, Argo Rollouts |
-| **AI use cases 1-3**: natural-language query, Kubernetes troubleshooting, Azure troubleshooting | AI use cases 4-12, runbook RAG, anomaly and capacity forecasting |
+| Azure monitoring for **AKS, Virtual Machines, Storage accounts, PostgreSQL** (health and key metrics) | Activity Log, the other 12 Azure resource types, cost and budget views |
+| **Argo CD read-only** view | Kargo views and promotion with approvals, Argo Rollouts |
+| **AI use cases 1-2**: natural-language query, Kubernetes troubleshooting | AI use case 3 (Azure troubleshooting) and 4-12, runbook RAG, anomaly and capacity forecasting |
 | One dashboard, cluster and Azure screens, AI chat panel | Prometheus, Grafana, OpenTelemetry, alert and incident engine |
 
-The deferred work is about **417 person-days**. The first full-scope estimate was 479 person-days (about 20 weeks with 7 people).
+The deferred work is about **431 person-days**. The first full-scope estimate was 479 person-days (about 20 weeks with 7 people).
+
+**What 7 days costs compared with a 9-day plan:** Kargo views, the Azure Activity Log and AI use case 3 move to the deferred list, because 7 days gives 56 person-days and the 9-day slice needed 62.5. If the client cares more about Azure troubleshooting than natural-language query, swap use cases 1 and 3; the effort is similar.
+
+### 2.1 Epics, features and user stories
+
+The pilot backlog has **4 epics, 12 features, 15 user stories and 74 tasks** (48 person-days). Each story has acceptance criteria; tasks, owners and estimates are in the [board plan](docs/AZURE-DEVOPS-BOARD.md).
+
+| Epic | Features | Person-days |
+|---|---|---|
+| **EPIC-A Foundation and Identity**<br/>Requirements, architecture, Azure landing, Entra sign-in, roles and audit. Everything else depends on this. | E0, E1, E2, E3 | 15.75 |
+| **EPIC-B Fleet and Azure Visibility**<br/>Kubernetes inventory through the agent, Argo CD read-only view, Azure monitoring for 4 resource types, dashboard. | E4, E5, E6, E7 | 14.5 |
+| **EPIC-C AI Operations**<br/>LLM gateway, read-only tools, redaction and guardrails, and two troubleshooting use cases. | E8, E9 | 7.75 |
+| **EPIC-D Quality and Demo**<br/>Seeded faults, hardening, UAT, rehearsals and the client demonstration. | E10, E11 | 10 |
+
+#### EPIC-A Foundation and Identity
+
+**Feature E0: Requirements slice, role matrix, demo scripts** (3.5 person-days)
+
+- **US-01** As the sponsor, I want the 7-day slice and the Day-0 prerequisites confirmed so that the team starts unblocked
+  - Acceptance: Slice and deferred list signed off by the sponsor
+  - Acceptance: Each Day-0 prerequisite has an owner and a status
+  - Acceptance: About 25 detailed requirement stories with Given/When/Then criteria are linked to the delivery stories on this board
+
+**Feature E1: Architecture decisions, repo, schema, API skeleton** (3.5 person-days)
+
+- **US-02** As a developer, I want the architecture decisions and the API contract agreed so that frontend and backend can work in parallel
+  - Acceptance: ADRs recorded for agent vs direct API, tenancy and AI gateway
+  - Acceptance: OpenAPI contract approved by the Tech Lead by end of day 2
+  - Acceptance: Hello-world API deployed to Dev from the pipeline
+
+**Feature E2: Azure and Entra prerequisites, Terraform, CI/CD, budgets** (2.5 person-days)
+
+- **US-03** As DevOps, I want repeatable infrastructure and a secure pipeline so that every change deploys the same way
+  - Acceptance: terraform apply recreates the new resources from scratch
+  - Acceptance: Pipeline builds, tests, scans and deploys to Dev
+  - Acceptance: Budget alerts fire at 50, 80 and 100 percent
+
+**Feature E3: Entra sign-in, token validation, 4-role RBAC, audit log** (6.25 person-days)
+
+- **US-04** As a user, I want to sign in with my Microsoft account so that I do not need another password
+  - Acceptance: Sign-in works with auth code + PKCE and no client secret in the browser
+  - Acceptance: Menu items differ by role
+  - Acceptance: A user with no role gets 403
+- **US-05** As a security reviewer, I want every request validated and every denied action audited so that access is controlled and traceable
+  - Acceptance: Tokens with wrong signature, audience, tenant or expiry are rejected
+  - Acceptance: Each role passes positive and negative tests
+  - Acceptance: Audit row for every denied action and every AI question
+
+#### EPIC-B Fleet and Azure Visibility
+
+**Feature E4: Kubernetes agent, registration, inventory (Dev, QA)** (5.25 person-days)
+
+- **US-06** As a platform engineer, I want Dev and QA clusters to appear in NashFleet without opening inbound firewall rules
+  - Acceptance: Agent uses an outbound TLS connection and a read-only ClusterRole
+  - Acceptance: Nodes, namespaces, workloads, pods and restarts visible within 60 seconds
+  - Acceptance: No cluster-admin credential stored in NashFleet
+
+**Feature E5: Argo CD read-only view** (2.25 person-days)
+
+- **US-07** As a DevOps engineer, I want to see GitOps state next to the clusters so that I do not switch tools
+  - Acceptance: Argo CD apps show health, sync, drift and recent history
+  - Acceptance: A read-only credential is used
+  - Acceptance: An out-of-sync app is visible
+
+**Feature E6: Azure monitoring: Resource Graph, health, metrics (4 resource types)** (4 person-days)
+
+- **US-08** As an operations lead, I want Azure resource health in one place so that I see problems without opening the portal
+  - Acceptance: AKS, VM, Storage and PostgreSQL discovered across the subscription
+  - Acceptance: Health and key metrics shown per resource
+  - Acceptance: Values match the Azure portal for sample resources
+
+**Feature E7: Dashboard, aggregation API and AI chat UI** (3 person-days)
+
+- **US-09** As a manager, I want a single dashboard so that I see what needs attention at a glance
+  - Acceptance: Dashboard shows clusters, problem pods, unhealthy Azure resources and GitOps sync
+  - Acceptance: Loads in under 3 seconds with demo data
+- **US-10** As an engineer, I want to ask a question in a chat panel and see the evidence behind the answer
+  - Acceptance: Answer shows findings with confirmed / likely / hypothesis labels
+  - Acceptance: Each finding links to its evidence
+  - Acceptance: Suggested commands show 'not executed'
+
+#### EPIC-C AI Operations
+
+**Feature E8: AI platform: gateway, tools, redaction, AI audit** (3.75 person-days)
+
+- **US-11** As a security reviewer, I want the AI to use only read-only tools and never see secrets
+  - Acceptance: Only registered read-only tools can be called, scoped to the caller's tenant and permissions
+  - Acceptance: Secrets, tokens, connection strings and e-mails are redacted before any model call
+  - Acceptance: Daily token cap stops further calls
+
+**Feature E9: AI use cases 1-2** (4 person-days)
+
+- **US-12** As an engineer, I want to ask about my infrastructure in plain language
+  - Acceptance: Correct filtered list for at least 90 percent of a 20-question set
+  - Acceptance: Never returns data outside the caller's permission
+- **US-13** As an engineer, I want to know why a pod is restarting
+  - Acceptance: Top cause correct for at least 8 of 10 seeded faults
+  - Acceptance: Every confirmed or likely finding cites evidence
+
+#### EPIC-D Quality and Demo
+
+**Feature E10: Seeded faults, demo environment, rehearsals, handover** (3 person-days)
+
+- **US-14** As the presenter, I want a stable demo environment with known faults so that the demo is repeatable
+  - Acceptance: Environment frozen after the day-6 release candidate with a backup
+  - Acceptance: Two consecutive clean rehearsals on day 7
+  - Acceptance: Handover notes explain how to rerun the demo
+
+**Feature E11: Hardening, UAT, evidence and reviews** (7 person-days)
+
+- **US-15** As the sponsor, I want evidence that the slice works so that I can approve the demo
+  - Acceptance: UAT script executed and signed off on day 6
+  - Acceptance: Regression pack passes
+  - Acceptance: Security review completed on day 5 and final review on day 6
+
 
 ---
 
@@ -54,7 +169,7 @@ flowchart LR
   entra["<b>Microsoft Entra ID</b><br/>sign-in, app roles, tokens"]
   azure["<b>Customer Azure subscription</b><br/>Resource Graph, Resource Health,<br/>Monitor metrics, Activity Log"]
   k8s["<b>Kubernetes clusters</b><br/>AKS Dev, AKS QA"]
-  gitops["<b>Argo CD and Kargo</b><br/>GitOps and release state"]
+  gitops["<b>Argo CD</b><br/>GitOps state (Kargo deferred)"]
   llm["<b>Azure OpenAI</b><br/>language model"]
 
   users -- "HTTPS" --> nf
@@ -82,7 +197,7 @@ flowchart LR
   subgraph cp["NashFleet control plane (AKS)"]
     ui["<b>React + TypeScript</b><br/>MSAL.js, role-based UI"]
     api["<b>FastAPI backend</b><br/>token validation, RBAC, audit"]
-    work["<b>Integration workers</b><br/>Azure, Argo CD, Kargo, agent intake"]
+    work["<b>Integration workers</b><br/>Azure, Argo CD, agent intake"]
     ai["<b>AI orchestrator</b><br/>tools, redaction, guardrails"]
     llm["<b>LLM gateway</b><br/>token cap, model switch"]
     pg[("<b>PostgreSQL</b><br/>inventory, audit, AI history")]
@@ -96,7 +211,6 @@ flowchart LR
 
   subgraph ext["Integrated tools"]
     argo["<b>Argo CD</b>"]
-    kargo["<b>Kargo</b>"]
     aoai["<b>Azure OpenAI</b>"]
   end
 
@@ -111,7 +225,6 @@ flowchart LR
   work -- "read-only" --> arm
   aks -- "agent push (outbound TLS)" --> work
   work -- "read-only" --> argo
-  work -- "read-only" --> kargo
 
   classDef core fill:#cfe0f3,stroke:#12355b,stroke-width:2px
   classDef ai fill:#d9f0e3,stroke:#1b7f8c,stroke-width:2px
@@ -123,7 +236,7 @@ flowchart LR
 
 ### 3.3 Design principles
 
-1. **Read-only by default.** Azure roles are Reader and Monitoring Reader. The Kubernetes agent holds a get/list/watch ClusterRole. Argo CD and Kargo use read-only credentials. No cluster-admin credential is stored centrally.
+1. **Read-only by default.** Azure roles are Reader and Monitoring Reader. The Kubernetes agent holds a get/list/watch ClusterRole. Argo CD uses a read-only credential. No cluster-admin credential is stored centrally.
 2. **Outbound-only agents.** Clusters connect out to NashFleet over TLS. No inbound firewall rule is needed on the customer side.
 3. **Evidence first.** The AI only uses registered read-only tools. A finding that claims to be confirmed or likely must cite evidence the tools returned, or it is dropped.
 4. **Identity from the token, never from the prompt.** Tenant, role and permissions come from the validated Entra token. Neither the user's text nor the model can widen them.
@@ -136,7 +249,7 @@ flowchart LR
 |---|---|---|
 | React SPA | Sign-in (auth code + PKCE), role-aware navigation, dashboards, AI chat with evidence cards | No client secret in the browser |
 | FastAPI backend | Token validation, RBAC, audit, REST API | Fails closed on any validation error |
-| Integration workers | Azure, Argo CD, Kargo connectors; agent intake | Results cached; UI reads from the database, not live from Azure |
+| Integration workers | Azure and Argo CD connectors; agent intake | Results cached; UI reads from the database, not live from Azure |
 | Kubernetes agent | Watches nodes, namespaces, workloads, pods and events; pushes deltas every 30 s | Read-only ClusterRole; one-time registration token, only its hash is stored |
 | AI orchestrator | Routes a question to a use case, runs read-only tools, applies guardrails | Falls back to a rules engine if the model is unavailable |
 | LLM gateway | One internal door to the model: token cap, model switch | Azure OpenAI by default |
@@ -342,14 +455,14 @@ The other four roles in the full plan (Organisation Admin, QA Engineer, Business
 | Secret leaks into the model | Redaction before any call; tool output treated as data; logs from secret-bearing sources excluded |
 | Prompt injection through logs or tags | Only allow-listed tools; arguments checked against schemas; instructions in data are ignored |
 | Agent token misuse | One-time token, only its hash stored, read-only role, size limits on intake |
-| Over-privileged Azure identity | Reader and Monitoring Reader only; reviewed by the Tech Lead on day 5 |
+| Over-privileged Azure identity | Reader and Monitoring Reader only; reviewed by the Tech Lead on day 3 |
 | AI gives a wrong answer with confidence | Evidence rule, confirmed / likely / hypothesis labels, seeded-fault evaluation, human review |
 
 ---
 
 ## 7. Azure monitoring coverage
 
-Pilot coverage is **4 resource types plus the Activity Log**. Metric names must be confirmed against Microsoft's supported-metrics list before each collector is built.
+Pilot coverage is **4 resource types** (health and key metrics). The Activity Log is deferred. Metric names must be confirmed against Microsoft's supported-metrics list before each collector is built.
 
 | Resource | Inventory (Resource Graph) | Health | Metrics (Azure Monitor) | Needs extra setup |
 |---|---|---|---|---|
@@ -357,7 +470,6 @@ Pilot coverage is **4 resource types plus the Activity Log**. Metric names must 
 | Virtual Machines | size, state, tags | Resource Health | CPU | guest memory needs the Azure Monitor agent (deferred) |
 | Storage accounts | SKU, tier, network rules | Resource Health | availability, transactions | error detail needs diagnostic settings |
 | PostgreSQL Flexible Server | SKU, HA state | Resource Health | CPU, storage, connections | log detail needs diagnostic settings |
-| Activity Log | resource changes and admin operations | n/a | n/a | none for 90-day API access |
 
 A new or existing subscription is onboarded by assigning the read roles to the NashFleet identity (Terraform module), running a readiness check for missing providers and diagnostic settings, then registering the subscription. See the Entra and role details in the [board plan](docs/AZURE-DEVOPS-BOARD.md).
 
@@ -367,9 +479,8 @@ A new or existing subscription is onboarded by assigning the read roles to the N
 
 | Use case | Input | Output | Acceptance |
 |---|---|---|---|
-| 1 Natural-language query | inventory and health tables | filtered list with evidence | correct for at least 90% of a 30-question set |
+| 1 Natural-language query | inventory and health tables | filtered list with evidence | correct for at least 90% of a 20-question set |
 | 2 Kubernetes troubleshooting | pod status, last termination, events, redacted log tail, last deployment | ranked causes with evidence and commands | top cause correct for at least 8 of 10 seeded faults |
-| 3 Azure troubleshooting | resource health, metric breach, activity log | cause with linked change, az commands | seeded storage and VM faults diagnosed with cited evidence |
 
 **Tools** (all read-only, permission-checked, tenant-scoped): `list_clusters`, `find_pods`, `get_pod_detail`, `list_azure_resources`, `get_azure_resource`, `list_argocd_apps`.
 
@@ -446,7 +557,7 @@ flowchart LR
   push --> dev["Deploy to Dev"]
   dev --> gate{"Approval"}
   gate --> qa["Deploy to QA"]
-  qa --> freeze["Demo freeze (day 8)"]
+  qa --> freeze["Release candidate and demo freeze (day 6)"]
 ```
 
 Critical scan findings fail the build. Merging to `main` needs a reviewed PR; the Tech Lead reviews auth, RBAC, agent and AI changes.
@@ -458,7 +569,7 @@ Critical scan findings fail the build. Merging to `main` needs a reviewed PR; th
 | Area | Target |
 |---|---|
 | Data freshness | Cluster data within 60 seconds of the agent push; Azure inventory every 15 minutes; metrics every 5 minutes |
-| Responsiveness | Dashboard under 3 seconds and list calls under 1 second with demo data (smoke check on day 8; formal performance testing deferred) |
+| Responsiveness | Dashboard under 3 seconds and list calls under 1 second with demo data (smoke check on day 6; formal performance testing deferred) |
 | Availability | Single instance, no high availability in the pilot |
 | Recoverability | PostgreSQL built-in point-in-time restore; Terraform recreates the new resources; one restore rehearsal |
 | Security | See section 6; no critical or high scanner findings open at demo |
@@ -486,11 +597,11 @@ Targets are pilot goals, not measured results.
 
 ## 13. Delivery plan
 
-The 9-day plan, by phase:
+**7 working days** (week 1 = days 1-5 build, week 2 = days 6-7 prove and demo). The mid-point review is at the end of day 3, the **feature freeze at the end of day 5**, UAT and the release candidate on day 6, and the demo on day 7.
 
 ```mermaid
 gantt
-  title NashFleet 9-day delivery plan (8 people, 62.5 of 72 person-days)
+  title NashFleet 7-day delivery plan (8 people, 48 of 56 person-days; the Day 8 line marks the end of day 7)
   dateFormat YYYY-MM-DD
   axisFormat Day %-d
   tickInterval 1day
@@ -499,55 +610,69 @@ gantt
   section Foundation
   Slice, ADRs, API contract, schema :a1, 2001-01-01, 2d
   Entra apps, login, token check, RBAC, audit :a2, 2001-01-01, 3d
-  Terraform, pipeline, budgets :a3, 2001-01-01, 4d
+  Terraform, pipeline, budgets :a3, 2001-01-03, 3d
 
   section Data
-  K8s agent, Dev and QA, inventory :b1, 2001-01-01, 3d
-  Argo CD and Kargo connectors and screens :b2, 2001-01-04, 3d
-  Azure inventory, health, metrics, Activity Log :b3, 2001-01-03, 4d
-  Dashboard and Azure screens :b4, 2001-01-04, 4d
+  K8s agent, registration, inventory :b1, 2001-01-01, 3d
+  Argo CD connector and screen :b2, 2001-01-03, 3d
+  Azure inventory, health, metrics :b3, 2001-01-03, 3d
+  Dashboard and Azure screens :b4, 2001-01-03, 3d
 
   section AI
   Gateway, tools, redaction, audit :c1, 2001-01-01, 3d
-  Use cases 1, 2, 3 :c2, 2001-01-04, 3d
-  AI chat UI, guardrails, injection tests :c3, 2001-01-07, 3d
+  Use cases 1 and 2 :c2, 2001-01-03, 3d
+  AI chat panel :c3, 2001-01-05, 1d
 
   section Quality and demo
-  Test design, auth and RBAC tests :d1, 2001-01-01, 3d
-  Seeded faults, API, K8s and Azure tests :d2, 2001-01-04, 4d
-  Regression, UAT, release candidate :d3, 2001-01-08, 2d
-  Rehearsals and demo :d4, 2001-01-09, 1d
+  Test design, auth and RBAC tests :d1, 2001-01-01, 4d
+  AI evaluation :d2, 2001-01-05, 2d
+  UAT, regression, release candidate :d3, 2001-01-06, 1d
+  Rehearsals and demo :d4, 2001-01-07, 1d
 
   section Milestones
-  Day 5 mid-point review :milestone, crit, m1, 2001-01-05, 0d
-  Day 7 feature freeze :milestone, crit, m2, 2001-01-07, 0d
-  Day 9 client demo :milestone, crit, m3, 2001-01-09, 0d
+  Day 3 mid-point review :milestone, crit, m1, 2001-01-03, 0d
+  Day 5 feature freeze :milestone, crit, m2, 2001-01-05, 0d
+  Day 7 client demo :milestone, crit, m3, 2001-01-07, 0d
 ```
 
-Full per-person plan: [docs/DIAGRAMS.md](docs/DIAGRAMS.md). Day-by-day tasks, owners and acceptance criteria: [docs/AZURE-DEVOPS-BOARD.md](docs/AZURE-DEVOPS-BOARD.md), which has 12 features, 16 user stories and 76 tasks and a CSV for Azure Boards.
+Per-person plan: [docs/DIAGRAMS.md](docs/DIAGRAMS.md). Tasks, owners, days and acceptance criteria: [docs/AZURE-DEVOPS-BOARD.md](docs/AZURE-DEVOPS-BOARD.md), which has 12 features, 15 user stories and 74 tasks and a CSV for Azure Boards.
+
+### Day by day
+
+| Day | Goal | Milestone |
+|---|---|---|
+| 1 | Slice confirmed. ADRs and OpenAPI contract started. Repo and PR rules live. Entra apps being created. Agent, gateway and schema skeletons running. UI shell up. |  |
+| 2 | API contract approved. Login works in Dev. Token validation and RBAC in progress. Agent registered. Terraform applied. Azure OpenAI endpoint and tool registry done. |  |
+| 3 | Dev and QA clusters visible. Audit service done. Inventory API done. Resource Graph and metrics started. Redaction and audit done. **Mid-point review at end of day: confirm or cut.** | Mid-point review |
+| 4 | Argo CD connector. Resource Health. Dashboard tiles. AI use case 1 working. Pipeline scans and budgets done. Faults seeded. |  |
+| 5 | AI use case 2 working. Aggregation API. AI chat panel. Azure and GitOps screens. Security review. **Feature freeze at end of day.** | Feature freeze |
+| 6 | UAT with stakeholders. Regression and end-to-end. Defect fixes. Release candidate deployed. Final review. | UAT, release candidate |
+| 7 | Two rehearsals. Evidence pack. Handover notes. Go / no-go. **Client demonstration.** | Client demo |
 
 **Team:** Business Analyst, Tech Lead / Architect, Frontend developer, three backend developers (platform, integrations, AI), DevOps, QA.
 
-**Day 5 cut order if behind:** AI use case 3, then the Kargo views, then the QA cluster. **Feature freeze** is day 7, **UAT** day 8, **demo** day 9.
+**Cut order if behind at the day-3 review:** trim AI use case 1, then drop the QA cluster.
 
 ### Effort (person-days)
 
+Every person plans 5 days of build work (days 1-5) and 1 day of fixes, UAT or rehearsal (days 6-7), which leaves 1 day of slack.
+
 | Role | Planned | Available |
 |---|---|---|
-| Business Analyst | 7 | 9 |
-| Tech Lead / Architect | 7.5 | 9 |
-| Frontend | 8 | 9 |
-| Backend (3 developers) | 24 | 27 |
-| DevOps | 8 | 9 |
-| QA | 8 | 9 |
-| **Total** | **62.5** | **72** |
+| Business Analyst | 6 | 7 |
+| Tech Lead / Architect | 6 | 7 |
+| Frontend | 6 | 7 |
+| Backend (3 developers) | 18 | 21 |
+| DevOps | 6 | 7 |
+| QA | 6 | 7 |
+| **Total** | **48** | **56** |
 
-Optimistic 0.9x (about 56), pessimistic 1.3x (about 81, roughly 12 working days). These are multipliers on a bottom-up estimate, not three independent estimates. Confidence is medium-low (about 30 percent either way) because 9 days leaves almost no time for rework. Labour cost is not included (rate not supplied).
+Optimistic 0.9x (about 43), pessimistic 1.3x (about 62, roughly 9 working days). These are multipliers on a bottom-up estimate, not three independent estimates. Confidence is medium-low (about 30 percent either way): 7 days leaves one spare day per person and no float on the critical path. Labour cost is not included (rate not supplied).
 
 ### Day-0 prerequisites
 
 1. Azure subscription access for DevOps (role-assignment rights) and an Entra application administrator on call
-2. Existing Dev and QA AKS clusters reachable; Argo CD and Kargo installed or installable on Dev
+2. Existing Dev and QA AKS clusters reachable; Argo CD installed or installable on Dev
 3. Azure OpenAI (or approved LLM) quota and endpoint approved by security
 4. Test users in the 4 Entra groups
 5. Repo, Azure DevOps project and pipeline agents ready
@@ -586,8 +711,8 @@ Region **Japan East**, **USD**, pay-as-you-go retail list prices from the Azure 
 | Risk | Mitigation |
 |---|---|
 | Day-0 prerequisites not ready | Checklist signed off before day 1; start access requests now |
-| 62.5 of 72 person-days planned, no float | Daily stand-up, day-5 cut decision, feature freeze on day 7 |
-| AI answers wrong or unconvincing after 3 days of build | Seeded faults only, evidence-only answers, labels, rehearsal |
+| 48 of 56 person-days planned, every person at 6 of 7 days, no float | Daily stand-up, day-3 cut decision, feature freeze at the end of day 5 |
+| AI answers wrong or unconvincing after 5 days of build | Seeded faults only, evidence-only answers, labels, rehearsal |
 | Azure permissions or metrics missing for a resource | Only 4 resource types; readiness check; no promise of unavailable metrics |
 | LLM quota or data-residency approval | Quota request on day 0; sanitised demo data; cached demo responses |
 | Single DevOps and single QA | Backend developers pair on tests and pipeline fixes |
@@ -608,7 +733,6 @@ Region **Japan East**, **USD**, pay-as-you-go retail list prices from the Azure 
 |---|---|---|
 | `README.md` | done | This document |
 | `docs/DIAGRAMS.md`, `docs/mermaid/` | done | Mermaid sources with full-HD PNG and SVG renders |
-| `docs/images/` | done | Earlier HD diagram renders |
 | `docs/AZURE-DEVOPS-BOARD.md`, `docs/azure-devops/` | done | Board plan and work item CSV |
 | `backend/` | not committed | FastAPI service (planned) |
 | `agent/` | planned | Kubernetes agent |
@@ -622,8 +746,8 @@ Branching: `main` is protected; changes go through a reviewed pull request with 
 
 | Phase | Content |
 |---|---|
-| 9-day demo slice | This plan |
-| Pilot completion (about 417 person-days, roughly 13 more weeks with this team) | Kargo promotion with approvals, 12 more Azure resource types, cost views, Prometheus and Grafana, alerts and incidents, AI use cases 4-12 with runbook RAG, remaining roles, row-level tenant isolation, performance and security hardening |
+| 7-day demo slice | This plan |
+| Pilot completion (about 431 person-days, roughly 13 more weeks with this team) | Kargo views and promotion with approvals, Azure Activity Log, 12 more Azure resource types, cost views, Prometheus and Grafana, alerts and incidents, AI use cases 3-12 with runbook RAG, remaining roles, row-level tenant isolation, performance and security hardening |
 | Commercial v1 | Multi-tenant onboarding (consent flow or Lighthouse), usage metering and licensing, high availability, compliance readiness, external penetration test, support tooling |
 | Later | Approved auto-remediation with guardrails, customer-hosted models, FinOps policies, compliance reports |
 
@@ -631,5 +755,4 @@ Licensing options to test before launch: per cluster, per managed node, per subs
 
 ## 18. HD diagram files
 
-Editable Mermaid with full-HD renders: [docs/DIAGRAMS.md](docs/DIAGRAMS.md). Earlier Matplotlib renders (3,500-4,000 px PNG and SVG) are in `docs/images/`:
-[architecture](docs/images/01-architecture-high-level.png), [components](docs/images/02-architecture-components.png), [auth flow](docs/images/03-auth-flow.png), [AI flow](docs/images/04-ai-investigation-flow.png), [9-day plan](docs/images/05-nine-day-plan.png), [effort](docs/images/06-effort-estimate.png), [cost](docs/images/07-azure-cost.png).
+Editable Mermaid sources with full-HD PNG and SVG renders: [docs/DIAGRAMS.md](docs/DIAGRAMS.md).

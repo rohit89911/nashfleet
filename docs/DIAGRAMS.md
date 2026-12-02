@@ -6,7 +6,7 @@ Regenerate the images with `npx @mermaid-js/mermaid-cli -i docs/mermaid/<name>.m
 
 ## High-level architecture
 
-Users sign in with Microsoft Entra ID. The control plane reads customer Azure, Argo CD and Kargo read-only; clusters push through an outbound-only agent.
+Users sign in with Microsoft Entra ID. The control plane reads customer Azure and Argo CD read-only; clusters push through an outbound-only agent. Kargo and the Activity Log are deferred.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","fontSize":"18px","primaryColor":"#dbe8f5","primaryBorderColor":"#12355b","primaryTextColor":"#102a43","lineColor":"#5b6770","clusterBkg":"#f6f9fc","clusterBorder":"#9fb3c8"},"flowchart":{"curve":"basis","nodeSpacing":40,"rankSpacing":80,"htmlLabels":true,"wrappingWidth":320}}}%%
@@ -17,7 +17,7 @@ flowchart LR
   subgraph cp["NashFleet control plane (AKS, Azure)"]
     ui["<b>React + TypeScript</b><br/>MSAL.js, role-based UI"]
     api["<b>FastAPI backend</b><br/>token validation, RBAC, audit"]:::core
-    work["<b>Integration workers</b><br/>Azure, Argo CD, Kargo, agent intake"]
+    work["<b>Integration workers</b><br/>Azure, Argo CD, agent intake"]
     ai["<b>AI orchestrator</b><br/>read-only tools, redaction, guardrails"]:::ai
     llm["<b>LLM gateway</b><br/>token cap, model switch"]:::ai
     pg[("<b>PostgreSQL</b><br/>inventory, audit, AI history")]:::data
@@ -25,16 +25,15 @@ flowchart LR
   end
 
   subgraph az["Customer Azure subscription (read-only)"]
-    arm["<b>Azure management APIs</b><br/>ARM, Resource Graph, Resource Health,<br/>Monitor metrics, Activity Log"]
+    arm["<b>Azure management APIs</b><br/>ARM, Resource Graph, Resource Health,<br/>Azure Monitor metrics"]
     aksdev["<b>AKS Dev</b><br/>+ NashFleet agent"]
     aksqa["<b>AKS QA</b><br/>+ NashFleet agent"]
   end
 
   subgraph ext["Integrated tools and services"]
     argo["<b>Argo CD</b><br/>REST API, read-only token"]:::tool
-    kargo["<b>Kargo</b><br/>CRDs, read-only"]:::tool
     aoai["<b>Azure OpenAI</b><br/>paid, swappable"]:::ai
-    later["<b>Deferred</b><br/>Prometheus, Grafana,<br/>Log Analytics, OpenTelemetry"]:::deferred
+    later["<b>Deferred (after the 7 days)</b><br/>Kargo, Activity Log, Prometheus, Grafana,<br/>Log Analytics, OpenTelemetry"]:::deferred
   end
 
   users -- "HTTPS" --> ui
@@ -50,7 +49,6 @@ flowchart LR
   aksdev -- "agent push (outbound TLS)" --> work
   aksqa -- "agent push (outbound TLS)" --> work
   work -- "read-only API" --> argo
-  work -- "read-only" --> kargo
 
   classDef user fill:#dbe8f5,stroke:#12355b,stroke-width:2px
   classDef core fill:#cfe0f3,stroke:#12355b,stroke-width:2px
@@ -79,7 +77,7 @@ flowchart LR
 
   subgraph integ["2 Integration and processing tier"]
     azint["<b>Azure integration</b><br/>Resource Graph, Health,<br/>Monitor, Activity Log"]
-    gitops["<b>GitOps connectors</b><br/>Argo CD API, Kargo CRDs"]
+    gitops["<b>GitOps connector</b><br/>Argo CD API (Kargo deferred)"]
     k8s["<b>Kubernetes agent receiver</b><br/>inventory model"]
     sched["<b>Scheduler / jobs</b><br/>inventory 15 min, metrics 5 min"]
     agg["<b>Aggregation API</b><br/>dashboard tiles"]
@@ -193,72 +191,76 @@ flowchart LR
 
 Full-HD image: [PNG](mermaid/png/04-ai-flow.png) | [SVG](mermaid/svg/04-ai-flow.svg) | [source](mermaid/04-ai-flow.mmd)
 
-## 9-day delivery plan
+## 7-day delivery plan
 
-8 people, 62.5 of 72 person-days. Day 5 mid-point review, day 7 feature freeze, day 9 client demonstration.
+8 people, 48 of 56 person-days. Day 3 mid-point review, day 5 feature freeze, day 6 UAT and release candidate, day 7 client demonstration.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","fontSize":"15px","primaryColor":"#dbe8f5","primaryBorderColor":"#12355b","primaryTextColor":"#102a43","lineColor":"#5b6770","sectionBkgColor":"#eef3f8","altSectionBkgColor":"#ffffff","gridColor":"#c5ced6","taskBkgColor":"#6fa3d6","taskBorderColor":"#12355b","taskTextColor":"#102a43","taskTextOutsideColor":"#102a43","critBkgColor":"#e07a7a","critBorderColor":"#b3261e"},"gantt":{"useWidth":2300,"barHeight":30,"barGap":8,"topPadding":70,"leftPadding":210,"rightPadding":40,"fontSize":15,"sectionFontSize":17,"numberSectionStyles":4}}}%%
 gantt
-  title NashFleet 9-day delivery plan: 8 people, 62.5 of 72 person-days
+  title NashFleet 7-day delivery plan: 8 people, 48 of 56 person-days (the Day 8 line marks the end of day 7)
   dateFormat YYYY-MM-DD
   axisFormat Day %-d
   tickInterval 1day
   todayMarker off
 
   section Business Analyst
-  Slice, stories, role matrix, demo scripts :ba1, 2001-01-01, 3d
-  Client validation, mid-point review :ba2, 2001-01-04, 2d
-  UAT script, prepare and run UAT :ba3, 2001-01-06, 3d
-  Rehearsals :ba4, 2001-01-09, 1d
+  Slice, stories, role matrix, demo scripts :ba1, 2001-01-01, 2d
+  Role and AI acceptance :ba2, 2001-01-03, 1d
+  UAT script :ba3, 2001-01-04, 2d
+  UAT with stakeholders :ba4, 2001-01-06, 1d
+  Rehearsals, handover :ba5, 2001-01-07, 1d
 
   section Tech Lead
-  ADRs, API contract, auth review :tl1, 2001-01-01, 2d
-  Review RBAC, agent, tools, AI :tl2, 2001-01-03, 4d
-  Security review, go / no-go :tl3, 2001-01-07, 3d
+  ADRs, API contract, cut order :tl1, 2001-01-01, 2d
+  Reviews of auth, agent, Terraform, guardrails :tl2, 2001-01-02, 2d
+  AI output and security review :tl3, 2001-01-04, 2d
+  Final review :tl4, 2001-01-06, 1d
+  Go / no-go :tl5, 2001-01-07, 1d
 
   section Frontend
-  Shell, MSAL login, role nav :fe1, 2001-01-01, 2d
-  Cluster screens, dashboard :fe2, 2001-01-03, 2d
-  Argo CD, Kargo, Azure screens :fe3, 2001-01-05, 2d
-  AI chat UI, evidence, fixes :fe4, 2001-01-07, 3d
+  Shell, MSAL login, role menu :fe1, 2001-01-01, 2d
+  Cluster screens, dashboard, GitOps :fe2, 2001-01-03, 2d
+  Azure screens, AI chat panel :fe3, 2001-01-04, 2d
+  Fixes and polish :fe4, 2001-01-06, 2d
 
   section Backend 2 Platform
-  Schema, token check, RBAC :b21, 2001-01-01, 2d
-  Audit, inventory, Resource Graph :b22, 2001-01-03, 2d
-  Resource Health, aggregation :b23, 2001-01-05, 2d
-  Fixes, rehearsal :b24, 2001-01-07, 3d
+  Skeleton, schema, token check, RBAC :b21, 2001-01-01, 3d
+  Audit, Resource Graph, Resource Health :b22, 2001-01-03, 3d
+  Aggregation API :b23, 2001-01-05, 1d
+  Fixes :b24, 2001-01-06, 2d
 
   section Backend 3 Integrations
-  K8s agent, registration, Dev + QA :b31, 2001-01-01, 3d
-  Argo CD and Kargo connectors :b32, 2001-01-04, 2d
-  Azure metrics, Activity Log :b33, 2001-01-06, 2d
-  Fixes, rehearsal :b34, 2001-01-08, 2d
+  K8s agent, registration, inventory :b31, 2001-01-01, 3d
+  Azure metrics, Argo CD connector :b32, 2001-01-03, 3d
+  Fixes :b33, 2001-01-06, 2d
 
   section Backend 4 AI
   Gateway, tools, redaction, audit :b41, 2001-01-01, 3d
-  Use cases 1, 2, 3 :b42, 2001-01-04, 3d
-  Guardrails, injection fixes :b43, 2001-01-07, 3d
+  Use case 1, ask endpoint :b42, 2001-01-04, 1d
+  Use case 2 :b43, 2001-01-03, 3d
+  Guardrail and injection fixes :b44, 2001-01-06, 1d
 
   section DevOps
-  Entra apps, identity, Terraform :do1, 2001-01-01, 2d
-  Agent Helm, Argo / Kargo, scans :do2, 2001-01-03, 2d
-  Seed faults, demo env :do3, 2001-01-05, 2d
-  Release candidate, freeze :do4, 2001-01-07, 3d
+  Repo, Entra apps, Helm chart :do1, 2001-01-01, 2d
+  Agent deploy, Azure OpenAI, Terraform :do2, 2001-01-03, 2d
+  Pipeline, Argo account, budgets :do3, 2001-01-04, 2d
+  Release candidate, freeze, backup :do4, 2001-01-06, 2d
 
   section QA
-  Strategy, auth and RBAC tests :qa1, 2001-01-01, 3d
-  API, K8s and Azure tests :qa2, 2001-01-04, 3d
-  AI and injection tests :qa3, 2001-01-07, 1d
-  Regression, E2E, evidence :qa4, 2001-01-08, 2d
+  Strategy and auth / RBAC tests :qa1, 2001-01-01, 4d
+  Fault injection, redaction, Azure checks :qa2, 2001-01-03, 3d
+  AI evaluation :qa3, 2001-01-05, 2d
+  Regression, evidence :qa4, 2001-01-06, 1d
+  Rehearsals :qa5, 2001-01-07, 1d
 
   section Milestones
-  Day 5 mid-point review :milestone, crit, m1, 2001-01-05, 0d
-  Day 7 feature freeze :milestone, crit, m2, 2001-01-07, 0d
-  Day 9 client demo :milestone, crit, m3, 2001-01-09, 0d
+  Day 3 mid-point review :milestone, crit, m1, 2001-01-03, 0d
+  Day 5 feature freeze :milestone, crit, m2, 2001-01-05, 0d
+  Day 7 client demo :milestone, crit, m3, 2001-01-07, 0d
 ```
 
-Full-HD image: [PNG](mermaid/png/05-nine-day-plan.png) | [SVG](mermaid/svg/05-nine-day-plan.svg) | [source](mermaid/05-nine-day-plan.mmd)
+Full-HD image: [PNG](mermaid/png/05-seven-day-plan.png) | [SVG](mermaid/svg/05-seven-day-plan.svg) | [source](mermaid/05-seven-day-plan.mmd)
 
 ## Effort by role
 
@@ -267,11 +269,11 @@ Planned person-days (dark) inside available person-days (light).
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"fontFamily":"Arial, Helvetica, sans-serif","xyChart":{"plotColorPalette":"#c5ced6, #12355b","titleColor":"#12355b","xAxisLabelColor":"#102a43","yAxisLabelColor":"#102a43","xAxisTitleColor":"#102a43","yAxisTitleColor":"#102a43"}},"xyChart":{"width":1500,"height":720,"titleFontSize":26,"xAxis":{"labelFontSize":17,"titleFontSize":18},"yAxis":{"labelFontSize":16,"titleFontSize":18}}}}%%
 xychart-beta
-  title "Person-days by role: planned (dark) inside available (light). Total 62.5 of 72"
-  x-axis ["BA 7 of 9", "Frontend 8 of 9", "Backend x3 24 of 27", "DevOps 8 of 9", "QA 8 of 9", "Tech Lead 7.5 of 9"]
-  y-axis "person-days" 0 --> 30
-  bar [9, 9, 27, 9, 9, 9]
-  bar [7, 8, 24, 8, 8, 7.5]
+  title "Person-days by role: planned (dark) inside available (light). Total 48 of 56"
+  x-axis ["BA 6 of 7", "Frontend 6 of 7", "Backend x3 18 of 21", "DevOps 6 of 7", "QA 6 of 7", "Tech Lead 6 of 7"]
+  y-axis "person-days" 0 --> 25
+  bar [7, 7, 21, 7, 7, 7]
+  bar [6, 6, 18, 6, 6, 6]
 ```
 
 Full-HD image: [PNG](mermaid/png/06-effort.png) | [SVG](mermaid/svg/06-effort.svg) | [source](mermaid/06-effort.mmd)

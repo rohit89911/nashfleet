@@ -6,7 +6,7 @@ flowchart LR
   subgraph cp["NashFleet control plane (AKS, Azure)"]
     ui["<b>React + TypeScript</b><br/>MSAL.js, role-based UI"]
     api["<b>FastAPI backend</b><br/>token validation, RBAC, audit"]:::core
-    work["<b>Integration workers</b><br/>Azure, Argo CD, Kargo, agent intake"]
+    work["<b>Integration workers</b><br/>Azure, Argo CD, agent intake"]
     ai["<b>AI orchestrator</b><br/>read-only tools, redaction, guardrails"]:::ai
     llm["<b>LLM gateway</b><br/>token cap, model switch"]:::ai
     pg[("<b>PostgreSQL</b><br/>inventory, audit, AI history")]:::data
@@ -14,16 +14,15 @@ flowchart LR
   end
 
   subgraph az["Customer Azure subscription (read-only)"]
-    arm["<b>Azure management APIs</b><br/>ARM, Resource Graph, Resource Health,<br/>Monitor metrics, Activity Log"]
+    arm["<b>Azure management APIs</b><br/>ARM, Resource Graph, Resource Health,<br/>Azure Monitor metrics"]
     aksdev["<b>AKS Dev</b><br/>+ NashFleet agent"]
     aksqa["<b>AKS QA</b><br/>+ NashFleet agent"]
   end
 
   subgraph ext["Integrated tools and services"]
     argo["<b>Argo CD</b><br/>REST API, read-only token"]:::tool
-    kargo["<b>Kargo</b><br/>CRDs, read-only"]:::tool
     aoai["<b>Azure OpenAI</b><br/>paid, swappable"]:::ai
-    later["<b>Deferred</b><br/>Prometheus, Grafana,<br/>Log Analytics, OpenTelemetry"]:::deferred
+    later["<b>Deferred (after the 7 days)</b><br/>Kargo, Activity Log, Prometheus, Grafana,<br/>Log Analytics, OpenTelemetry"]:::deferred
   end
 
   users -- "HTTPS" --> ui
@@ -39,7 +38,6 @@ flowchart LR
   aksdev -- "agent push (outbound TLS)" --> work
   aksqa -- "agent push (outbound TLS)" --> work
   work -- "read-only API" --> argo
-  work -- "read-only" --> kargo
 
   classDef user fill:#dbe8f5,stroke:#12355b,stroke-width:2px
   classDef core fill:#cfe0f3,stroke:#12355b,stroke-width:2px

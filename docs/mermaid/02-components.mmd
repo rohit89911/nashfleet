@@ -9,7 +9,7 @@ flowchart LR
 
   subgraph integ["2 Integration and processing tier"]
     azint["<b>Azure integration</b><br/>Resource Graph, Health,<br/>Monitor, Activity Log"]
-    gitops["<b>GitOps connectors</b><br/>Argo CD API, Kargo CRDs"]
+    gitops["<b>GitOps connector</b><br/>Argo CD API (Kargo deferred)"]
     k8s["<b>Kubernetes agent receiver</b><br/>inventory model"]
     sched["<b>Scheduler / jobs</b><br/>inventory 15 min, metrics 5 min"]
     agg["<b>Aggregation API</b><br/>dashboard tiles"]
